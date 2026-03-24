@@ -1,0 +1,413 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🔮 Günün Kartları (Majör Arkana)</title>
+  <style>
+    :root{
+      --bg:#0f0b1f;
+      --card:#1a1433;
+      --gold:#f0c75e;
+      --text:#f7f2ff;
+      --muted:#c9bedf;
+      --accent:#7c5cff;
+      --danger:#ff4d6d;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: radial-gradient(circle at top, #1f1640 0%, var(--bg) 55%);
+      color:var(--text);
+      min-height:100vh;
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+    .app{
+      width:min(980px,100%);
+      background:linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,.01));
+      border:1px solid rgba(240,199,94,.3);
+      border-radius:20px;
+      padding:22px;
+      box-shadow:0 20px 40px rgba(0,0,0,.35);
+    }
+    h1{
+      margin:0 0 6px;
+      text-align:center;
+      color:var(--gold);
+      letter-spacing:.4px;
+      font-size:1.55rem;
+    }
+    .subtitle{
+      text-align:center;
+      color:var(--muted);
+      margin:0 auto 14px;
+      max-width:760px;
+      line-height:1.45;
+    }
+    .meta{
+      display:flex;
+      gap:10px;
+      flex-wrap:wrap;
+      justify-content:center;
+      margin:10px 0 16px;
+      color:var(--muted);
+      font-size:.92rem;
+    }
+    .pill{
+      border:1px solid rgba(240,199,94,.35);
+      padding:6px 10px;
+      border-radius:999px;
+      background:rgba(255,255,255,.02);
+    }
+
+    .cards{
+      display:grid;
+      grid-template-columns:repeat(3,1fr);
+      gap:16px;
+    }
+    .card-wrap{ perspective:1100px; }
+    .card{
+      position:relative;
+      width:100%;
+      height:340px;
+      transform-style:preserve-3d;
+      transition:transform .7s ease;
+      cursor:pointer;
+      user-select:none;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .card.flipped{ transform:rotateY(180deg); }
+    .face{
+      position:absolute;
+      inset:0;
+      border-radius:16px;
+      backface-visibility:hidden;
+      border:1px solid rgba(240,199,94,.45);
+      overflow:hidden;
+    }
+    .back{
+      background:
+        radial-gradient(circle at 30% 20%, rgba(240,199,94,.18), transparent 35%),
+        radial-gradient(circle at 70% 80%, rgba(124,92,255,.18), transparent 35%),
+        linear-gradient(160deg, #241a4f, #161032 60%);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      position:relative;
+    }
+    .back::before{
+      content:"✦";
+      font-size:76px;
+      color:rgba(240,199,94,.85);
+      text-shadow:0 0 22px rgba(240,199,94,.35);
+    }
+    .back::after{
+      content:"TIKLA";
+      position:absolute;
+      bottom:14px;
+      font-weight:800;
+      letter-spacing:2px;
+      color:var(--muted);
+      font-size:.85rem;
+      opacity:.95;
+    }
+    .front{
+      transform:rotateY(180deg);
+      background:linear-gradient(180deg, #211646, #140f2d);
+      display:flex;
+      flex-direction:column;
+      padding:14px;
+    }
+    .emoji{
+      font-size:44px;
+      text-align:center;
+      margin-top:2px;
+    }
+    .name{
+      text-align:center;
+      color:var(--gold);
+      font-size:1.08rem;
+      margin:10px 0 8px;
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+    .meaning{
+      color:var(--text);
+      line-height:1.5;
+      font-size:.96rem;
+      overflow:auto;
+      padding-right:4px;
+    }
+
+    .controls{
+      margin-top:18px;
+      display:flex;
+      justify-content:center;
+      gap:10px;
+      flex-wrap:wrap;
+    }
+    button{
+      background:linear-gradient(180deg, #8767ff, #6447d6);
+      color:white;
+      border:none;
+      padding:10px 14px;
+      border-radius:12px;
+      font-weight:800;
+      cursor:pointer;
+    }
+    button.secondary{
+      background:transparent;
+      border:1px solid rgba(240,199,94,.55);
+      color:var(--gold);
+    }
+    button.danger{
+      background:linear-gradient(180deg, #ff5c7a, #e13a58);
+    }
+    .note{
+      margin-top:12px;
+      text-align:center;
+      color:var(--muted);
+      font-size:.92rem;
+      line-height:1.45;
+    }
+    .tiny{
+      opacity:.85;
+      font-size:.86rem;
+    }
+
+    @media (max-width:860px){
+      .cards{grid-template-columns:1fr; max-width:380px; margin:0 auto;}
+      .card{height:290px;}
+      h1{font-size:1.42rem;}
+    }
+  </style>
+</head>
+
+<body>
+  <main class="app">
+    <h1>🔮 Günün Kartları</h1>
+    <p class="subtitle">
+      Majör Arkana’dan <b>3 kart</b> seçildi. Kartların üzerine tıklayarak aç.
+      <span class="tiny">Aynı gün boyunca aynı 3 kart gösterilir.</span>
+    </p>
+
+    <div class="meta" id="meta">
+      <span class="pill" id="datePill">📅 —</span>
+      <span class="pill" id="modePill">🧭 Mod: Günün Kartı</span>
+    </div>
+
+    <section class="cards" id="cards" aria-label="Tarot kartları"></section>
+
+    <div class="controls">
+      <button id="dailyBtn">Bugünün 3 Kartı</button>
+      <button id="freeBtn" class="secondary">Serbest Çek (Rastgele)</button>
+      <button id="revealBtn" class="secondary">Hepsini Aç</button>
+      <button id="shareBtn" class="secondary">Paylaş / Link Kopyala</button>
+    </div>
+
+    <p class="note">
+      Niyet: “Bugün benim için hangi mesajlar var?”
+      <br><span class="tiny">İpucu: Story’e “Link” etiketiyle yapıştırabilir veya bio’ya koyabilirsin.</span>
+    </p>
+  </main>
+
+<script>
+  // --- Majör Arkana (22) ---
+  const majorArcana = [
+    { name: "Deli", emoji: "🃏", meaning: "Yeni başlangıçlar, cesaret ve spontane adımlar. İçindeki çocuğa güven." },
+    { name: "Büyücü", emoji: "🪄", meaning: "Niyetini gerçeğe dönüştürme gücü. Odaklandığın şey büyür." },
+    { name: "Başrahibe", emoji: "🌙", meaning: "Sezgi, iç bilgelik, derin dinleme. Cevap içeride." },
+    { name: "İmparatoriçe", emoji: "🌿", meaning: "Bereket, üretkenlik, şefkat. Kendini besle, büyüt." },
+    { name: "İmparator", emoji: "👑", meaning: "Düzen, sınırlar, liderlik. Plan yap, temeli güçlendir." },
+    { name: "Aziz", emoji: "📿", meaning: "Gelenek, öğrenme, manevi rehberlik. Değerlerini hatırla." },
+    { name: "Âşıklar", emoji: "💞", meaning: "Uyum, seçim, kalp-zihin dengesi. Doğru seçim özüne yakındır." },
+    { name: "Savaş Arabası", emoji: "🏇", meaning: "Kararlılık, hareket, zafer. Dağılma, hedefe kilitlen." },
+    { name: "Güç", emoji: "🦁", meaning: "Sakin cesaret, özdenetim. Nazik güç en güçlüdür." },
+    { name: "Ermiş", emoji: "🕯️", meaning: "İçe dönüş, yalnızlıkta berraklık, bilgelik." },
+    { name: "Kader Çarkı", emoji: "🎡", meaning: "Döngüler, değişim, fırsat. Akışa uyumlandıkça kapılar açılır." },
+    { name: "Adalet", emoji: "⚖️", meaning: "Denge, hakikat, sorumluluk. Net ol, adil kal." },
+    { name: "Asılan Adam", emoji: "🔻", meaning: "Bekleme, bakış açısı değişimi, teslimiyet. Zorlama; görmeyi seç." },
+    { name: "Ölüm", emoji: "🦋", meaning: "Dönüşüm, kapanış, yeniden doğuş. Biten şey yer açar." },
+    { name: "Denge", emoji: "🏺", meaning: "Uyum, şifa, orta yol. Aşırıları yumuşat." },
+    { name: "Şeytan", emoji: "⛓️", meaning: "Bağımlılıklar, gölge yan. Zinciri fark et, çöz." },
+    { name: "Kule", emoji: "⚡", meaning: "Ani kırılım, uyanış. Sahte olan yıkılır; gerçeğe alan açılır." },
+    { name: "Yıldız", emoji: "⭐", meaning: "Umut, ilham, ruhsal yenilenme. Kalbin ışığını takip et." },
+    { name: "Ay", emoji: "🌫️", meaning: "Belirsizlik, bilinçaltı, sezgisel rehberlik. Korkunun ötesine bak." },
+    { name: "Güneş", emoji: "🌞", meaning: "Neşe, açıklık, başarı. Kendini görünür kıl." },
+    { name: "Mahkeme", emoji: "📯", meaning: "Uyanış, çağrı, geçmişi bırakma. Yeni bir seviyeye geçiş." },
+    { name: "Dünya", emoji: "🌍", meaning: "Tamamlanma, bütünlük, kutlama. Bir döngü başarıyla bitti." }
+  ];
+
+  const cardsEl  = document.getElementById("cards");
+  const revealBtn = document.getElementById("revealBtn");
+  const dailyBtn  = document.getElementById("dailyBtn");
+  const freeBtn   = document.getElementById("freeBtn");
+  const shareBtn  = document.getElementById("shareBtn");
+  const datePill  = document.getElementById("datePill");
+  const modePill  = document.getElementById("modePill");
+
+  let currentThree = [];
+  let mode = "daily"; // "daily" | "free"
+
+  // --- Local date key (YYYY-MM-DD) ---
+  function localDateKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatTRDate() {
+    const d = new Date();
+    return d.toLocaleDateString("tr-TR", { year:"numeric", month:"long", day:"numeric" });
+  }
+
+  // --- Seeded RNG (deterministic daily draw) ---
+  function xmur3(str) {
+    let h = 1779033703 ^ str.length;
+    for (let i = 0; i < str.length; i++) {
+      h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+      h = (h << 13) | (h >>> 19);
+    }
+    return function() {
+      h = Math.imul(h ^ (h >>> 16), 2246822507);
+      h = Math.imul(h ^ (h >>> 13), 3266489909);
+      return (h ^= (h >>> 16)) >>> 0;
+    };
+  }
+
+  function mulberry32(a) {
+    return function() {
+      let t = a += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function pickThreeUniqueSeeded(seedStr) {
+    const seedFn = xmur3(seedStr);
+    const rand = mulberry32(seedFn());
+    const copy = [...majorArcana];
+    const selected = [];
+    for (let i=0; i<3; i++) {
+      const idx = Math.floor(rand() * copy.length);
+      selected.push(copy.splice(idx, 1)[0]);
+    }
+    return selected;
+  }
+
+  function pickThreeUniqueRandom() {
+    const copy = [...majorArcana];
+    const selected = [];
+    for (let i=0; i<3; i++) {
+      const idx = Math.floor(Math.random() * copy.length);
+      selected.push(copy.splice(idx, 1)[0]);
+    }
+    return selected;
+  }
+
+  // --- Rendering ---
+  function renderCards() {
+    cardsEl.innerHTML = "";
+    currentThree.forEach((card, i) => {
+      const wrap = document.createElement("div");
+      wrap.className = "card-wrap";
+
+      const cardEl = document.createElement("article");
+      cardEl.className = "card";
+      cardEl.setAttribute("data-index", i);
+      cardEl.setAttribute("role", "button");
+      cardEl.setAttribute("tabindex", "0");
+      cardEl.setAttribute("aria-label", "Kartı aç/kapat");
+
+      cardEl.innerHTML = `
+        <div class="face back" aria-hidden="true"></div>
+        <div class="face front">
+          <div class="emoji">${card.emoji}</div>
+          <div class="name">${card.name}</div>
+          <div class="meaning">${card.meaning}</div>
+        </div>
+      `;
+
+      const toggle = () => cardEl.classList.toggle("flipped");
+      cardEl.addEventListener("click", toggle);
+      cardEl.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); }
+      });
+
+      wrap.appendChild(cardEl);
+      cardsEl.appendChild(wrap);
+    });
+  }
+
+  // --- Daily draw with localStorage ---
+  function loadDaily() {
+    mode = "daily";
+    modePill.textContent = "🧭 Mod: Günün Kartı";
+    const key = localDateKey();
+    const storageKey = "tarotDaily-" + key;
+
+    const existing = localStorage.getItem(storageKey);
+    if (existing) {
+      try {
+        currentThree = JSON.parse(existing);
+      } catch {
+        currentThree = pickThreeUniqueSeeded(key);
+        localStorage.setItem(storageKey, JSON.stringify(currentThree));
+      }
+    } else {
+      currentThree = pickThreeUniqueSeeded(key);
+      localStorage.setItem(storageKey, JSON.stringify(currentThree));
+    }
+
+    datePill.textContent = "📅 " + formatTRDate();
+    renderCards();
+  }
+
+  function loadFreeRandom() {
+    mode = "free";
+    modePill.textContent = "🎲 Mod: Serbest (Rastgele)";
+    datePill.textContent = "📅 " + formatTRDate();
+    currentThree = pickThreeUniqueRandom();
+    renderCards();
+  }
+
+  revealBtn.addEventListener("click", () => {
+    document.querySelectorAll(".card").forEach(c => c.classList.add("flipped"));
+  });
+
+  dailyBtn.addEventListener("click", loadDaily);
+  freeBtn.addEventListener("click", loadFreeRandom);
+
+  shareBtn.addEventListener("click", async () => {
+    const url = window.location.href;
+    const text = "🔮 Günün Kartları — Kartını seç, tıkla ve aç!";
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: document.title, text, url });
+      } else {
+        await navigator.clipboard.writeText(url);
+        alert("Link kopyalandı! Instagram bio / story linkine yapıştırabilirsin ✅");
+      }
+    } catch {
+      // fallback: attempt copy
+      try {
+        await navigator.clipboard.writeText(url);
+        alert("Link kopyalandı ✅");
+      } catch {
+        prompt("Linki kopyala:", url);
+      }
+    }
+  });
+
+  // init
+  loadDaily();
+</script>
+</body>
+</html>
